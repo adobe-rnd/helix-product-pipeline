@@ -13,14 +13,14 @@
 /* eslint-disable camelcase */
 
 import {
-  computeProductPathKey,
+  computeResourcePathKey,
   computeSiteKey,
   compute404Key,
   computePriceRulesKey,
   computeAuthoredContentKey,
-  computeProductKeys,
-  computeIndexKeys,
-  computeSitemapKeys,
+  computeProductResponseKeys,
+  computeIndexResponseKeys,
+  computeSitemapResponseKeys,
 } from '@dylandepass/helix-product-shared';
 import { applyByoCdnHeaders } from '../utils/cache-headers.js';
 
@@ -71,7 +71,7 @@ export async function setProduct404CacheHeaders(state, req, resp) {
 
   const authoredContentKey = await computeAuthoredContentKey(contentBusId, info.originalPath);
   const keys = [
-    await computeProductPathKey(org, site, info.path),
+    await computeResourcePathKey(org, site, info.path),
     await computeSiteKey(org, site),
     await compute404Key(org, site),
     authoredContentKey,
@@ -106,7 +106,7 @@ export async function setProductCacheHeaders(state, req, resp) {
     org, site, contentBusId, info,
   } = state;
 
-  const productKeys = await computeProductKeys(org, site, info.path, contentBusId);
+  const productKeys = await computeProductResponseKeys(org, site, info.path, contentBusId);
   setCachingHeaders(req, resp, productKeys);
   if (state.stagePricing) resp.headers.set('cache-control', 'no-store');
 }
@@ -120,7 +120,7 @@ export async function setProductCacheHeaders(state, req, resp) {
  */
 export async function setIndexCacheHeaders(state, req, resp) {
   const { org, site, info } = state;
-  const keys = await computeIndexKeys(org, site, info.path);
+  const keys = await computeIndexResponseKeys(org, site, info.path);
   keys.push(computePriceRulesKey(org, site));
   setCachingHeaders(req, resp, keys);
   if (state.stagePricing) resp.headers.set('cache-control', 'no-store');
@@ -135,7 +135,7 @@ export async function setIndexCacheHeaders(state, req, resp) {
  */
 export async function setSitemapCacheHeaders(state, req, resp) {
   const { org, site, info } = state;
-  const keys = await computeSitemapKeys(org, site, info.path);
+  const keys = await computeSitemapResponseKeys(org, site, info.path);
   keys.push(computePriceRulesKey(org, site));
   setCachingHeaders(req, resp, keys);
   if (state.stagePricing) resp.headers.set('cache-control', 'no-store');
@@ -152,7 +152,7 @@ export async function setSitemapCacheHeaders(state, req, resp) {
  */
 export async function setMerchantFeedCacheHeaders(state, req, resp) {
   const { org, site, info } = state;
-  const keys = await computeSitemapKeys(org, site, info.path);
+  const keys = await computeSitemapResponseKeys(org, site, info.path);
   keys.push(computePriceRulesKey(org, site));
   setCachingHeaders(req, resp, keys);
   if (state.stagePricing) resp.headers.set('cache-control', 'no-store');
