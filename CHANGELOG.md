@@ -1,3 +1,10 @@
+## [2.16.2](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.1...v2.16.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** enable npm trusted publishing ([059e860](https://github.com/adobe-rnd/helix-product-pipeline/commit/059e860d6061393e8d5bf8367c03a4ba359d7713))
+
 ## [2.16.1](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.0...v2.16.1) (2026-10-30)
 
 
