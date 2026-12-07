@@ -24,17 +24,25 @@ jobs:
       - uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-      - name: Semantic Release (Dry Run)
-        run: npm run semantic-release-dry
+      # Check release planning without npm authentication or publishing permissions.
+      - name: Release plan (dry run)
+        if: github.event_name == 'push'
+        run: >-
+          npm run semantic-release-dry --
+          --plugins @semantic-release/commit-analyzer,@semantic-release/release-notes-generator
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.DYLANDEPASS_NPM_TOKEN }}
 
   release:
     name: Release
     runs-on: ubuntu-latest
     needs: test
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js 20.x
@@ -45,4 +53,3 @@ jobs:
       - run: npm run semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.DYLANDEPASS_NPM_TOKEN }}
