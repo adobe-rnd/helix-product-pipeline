@@ -10,7 +10,7 @@ import type {
 import type { Root } from 'hast';
 
 declare global {
-  export * as SharedTypes from '@dylandepass/helix-product-shared/types';
+  export * as SharedTypes from '@adobe/helix-commerce-shared/types';
 
   export interface PipelineRequest extends ImportedPipelineRequest {
     params: Record<string, string>;

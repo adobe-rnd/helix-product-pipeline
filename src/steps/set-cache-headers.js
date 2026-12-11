@@ -21,7 +21,7 @@ import {
   computeProductResponseKeys,
   computeIndexResponseKeys,
   computeSitemapResponseKeys,
-} from '@dylandepass/helix-product-shared';
+} from '@adobe/helix-commerce-shared';
 import { applyByoCdnHeaders } from '../utils/cache-headers.js';
 
 /**

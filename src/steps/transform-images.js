@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { appendFilenameToMediaUrl } from '@dylandepass/helix-product-shared';
+import { appendFilenameToMediaUrl } from '@adobe/helix-commerce-shared';
 
 function transformImage(image) {
   if (!image || typeof image !== 'object') {
