@@ -1,3 +1,11 @@
+## [2.16.3](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.2...v2.16.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** publish pipeline under Adobe scope ([60eb100](https://github.com/adobe-rnd/helix-product-pipeline/commit/60eb10020b5bae7eb48f5e0838644a2e47990419))
+* **deps:** use @adobe/helix-commerce-shared ([8614861](https://github.com/adobe-rnd/helix-product-pipeline/commit/861486168d8edd211d59246e2e3f53e762092254))
+
 ## [2.16.2](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.1...v2.16.2) (2026-12-07)
 
 
