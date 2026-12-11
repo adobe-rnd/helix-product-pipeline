@@ -1,5 +1,5 @@
 {
-  "name": "@dylandepass/helix-product-pipeline",
+  "name": "@adobe/helix-product-pipeline",
   "version": "2.16.2",
   "description": "Helix Product Pipeline",
   "main": "src/index.js",
