@@ -1969,6 +1969,26 @@ describe('Product HTML Pipe path validation', () => {
     });
   }
 
+  it('serves authored Edge Delivery content for an invalid product path', async () => {
+    const edgeHTML = '<!DOCTYPE html><html><head><title>Page</title></head><body><main><h1>Page</h1></main></body></html>';
+    fetchMock.get('https://main--site--org.aem.live/products/test-path_0-1', {
+      body: edgeHTML,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+    const { resp, reads } = await run('/products/test-path_0-1');
+    assert.strictEqual(resp.status, 200);
+    assert.strictEqual(await new Response(resp.body).text(), edgeHTML);
+    assert.ok(!resp.headers.get('x-error'));
+    assert.deepStrictEqual(reads, []);
+  });
+
+  it('returns 404 for the site root without reading storage', async () => {
+    const { resp, reads } = await run('/');
+    assert.strictEqual(resp.status, 404);
+    assert.strictEqual(resp.headers.get('x-error'), 'invalid path');
+    assert.deepStrictEqual(reads, []);
+  });
+
   it('serves the Edge Delivery redirect for an invalid product path', async () => {
     fetchMock.get('https://main--site--org.aem.live/products/test-path_0-1', {
       status: 301,
