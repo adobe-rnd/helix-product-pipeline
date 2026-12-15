@@ -15,7 +15,7 @@ import esmock from 'esmock';
 import { readFile } from 'fs/promises';
 import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { FileS3Loader } from './FileS3Loader.js';
-import { bodyText, requestPath, TOO_LONG_PATH } from './utils.js';
+import { bodyText, pathOfLength, requestPath } from './utils.js';
 import { productIndexPipe } from '../src/index.js';
 import { toSpreadsheet, toSpreadsheetJSON } from '../src/product-index-pipe.js';
 import { joinParts } from '../src/utils/body.js';
@@ -794,7 +794,7 @@ describe('Product Index Pipe path validation', () => {
   for (const [path, status, error] of [
     ['/products/a%20b/index.json', 404, 'Unsupported characters in path'],
     ['/products/a..b/index.json', 400, 'Illegal path'],
-    [`${TOO_LONG_PATH}/index.json`, 400, 'Path too long (max length: 950)'],
+    [pathOfLength('/index.json'), 400, 'Path too long (max length: 950)'],
     ['/products/a--b/index.json', 404, 'invalid path'],
     ['/products/-a/index.json', 404, 'invalid path'],
     ['/products/a_/b-/index.json', 404, 'invalid path'],
@@ -809,6 +809,12 @@ describe('Product Index Pipe path validation', () => {
       assert.deepStrictEqual(reads, []);
     });
   }
+
+  it('reads storage for a 950-character path', async () => {
+    const path = pathOfLength('/index.json', 950);
+    const { reads } = await run(path);
+    assert.deepStrictEqual(reads, [`org/site/indices${path.slice(0, -'/index.json'.length)}/index.json`]);
+  });
 
   for (const [path, key] of [
     ['/index.json', 'org/site/indices/index.json'],

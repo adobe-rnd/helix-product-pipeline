@@ -85,6 +85,17 @@ export async function bodyText(resp) {
 export const TOO_LONG_PATH = `/products/${'a'.repeat(941)}`;
 
 /**
+ * A request path of exactly `length` characters (default 951, one over the Edge Delivery
+ * limit) under `/products/`, ending with `suffix`.
+ * @param {string} suffix e.g. `/index.json`
+ * @param {number} [length=951]
+ * @returns {string}
+ */
+export function pathOfLength(suffix, length = 951) {
+  return `/products/${'a'.repeat(length - '/products/'.length - suffix.length)}${suffix}`;
+}
+
+/**
  * Runs `pipe` for a request to `path`, with the path info the worker creates.
  * @param {Function} pipe
  * @param {(opts: object) => import('@adobe/helix-html-pipeline').PipelineState} makeState

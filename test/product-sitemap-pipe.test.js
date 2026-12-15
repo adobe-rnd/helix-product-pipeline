@@ -15,7 +15,7 @@ import esmock from 'esmock';
 import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { readFile } from 'fs/promises';
 import { FileS3Loader } from './FileS3Loader.js';
-import { bodyText, requestPath, TOO_LONG_PATH } from './utils.js';
+import { bodyText, pathOfLength, requestPath } from './utils.js';
 import { productSitemapPipe } from '../src/index.js';
 import { toSitemapXML } from '../src/product-sitemap-pipe.js';
 import { getPathInfo } from '../src/utils/path.js';
@@ -430,7 +430,7 @@ describe('Product Sitemap Pipe path validation', () => {
   for (const [path, status, error] of [
     ['/products/a%20b/sitemap.xml', 404, 'Unsupported characters in path'],
     ['/products/a..b/sitemap.xml', 400, 'Illegal path'],
-    [`${TOO_LONG_PATH}/sitemap.xml`, 400, 'Path too long (max length: 950)'],
+    [pathOfLength('/sitemap.xml'), 400, 'Path too long (max length: 950)'],
     ['/products/a--b/sitemap.xml', 404, 'invalid path'],
     ['/products/-a/sitemap.xml', 404, 'invalid path'],
     ['/products/a_/b-/sitemap.xml', 404, 'invalid path'],
@@ -446,6 +446,12 @@ describe('Product Sitemap Pipe path validation', () => {
       assert.deepStrictEqual(reads, []);
     });
   }
+
+  it('reads storage for a 950-character path', async () => {
+    const path = pathOfLength('/sitemap.xml', 950);
+    const { reads } = await run(path);
+    assert.deepStrictEqual(reads, [`org/site/indices${path.slice(0, -'/sitemap.xml'.length)}/index.json`]);
+  });
 
   for (const [path, key] of [
     ['/sitemap.xml', 'org/site/indices/index.json'],
