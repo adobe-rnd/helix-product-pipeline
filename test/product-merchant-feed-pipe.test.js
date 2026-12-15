@@ -843,6 +843,8 @@ describe('Product Merchant Feed Pipe path validation', () => {
     ['/products/a--b/merchant-center-feed.xml', 404, 'invalid path'],
     ['/products/-a/merchant-center-feed.xml', 404, 'invalid path'],
     ['/products/a_/b-/merchant-center-feed.xml', 404, 'invalid path'],
+    // only merchant-center-feed.xml is a merchant feed
+    ['/products/sitemap.xml', 404, 'invalid path'],
   ]) {
     it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
       const { resp, reads } = await run(path);

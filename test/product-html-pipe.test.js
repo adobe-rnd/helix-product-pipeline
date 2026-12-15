@@ -1983,6 +1983,9 @@ describe('Product HTML Pipe path validation', () => {
   for (const urlPath of [
     '/products/_p/_q/s_t/test-path-0-1797280652',
     '/products/V1.2/item',
+    // product names, not index files: only the catalog is read
+    '/products/sitemap',
+    '/products/merchant-center-feed',
   ]) {
     it(`renders the product for ${urlPath}`, async () => {
       fetchMock.get(`https://main--site--org.aem.live${urlPath}`, { status: 404 });

@@ -798,6 +798,9 @@ describe('Product Index Pipe path validation', () => {
     ['/products/a--b/index.json', 404, 'invalid path'],
     ['/products/-a/index.json', 404, 'invalid path'],
     ['/products/a_/b-/index.json', 404, 'invalid path'],
+    // only index.json is an index
+    ['/products/sitemap.json', 404, 'invalid path'],
+    ['/products/merchant-center-feed.json', 404, 'invalid path'],
   ]) {
     it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
       const { resp, reads } = await run(path);

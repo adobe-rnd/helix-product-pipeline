@@ -434,6 +434,10 @@ describe('Product Sitemap Pipe path validation', () => {
     ['/products/a--b/sitemap.xml', 404, 'invalid path'],
     ['/products/-a/sitemap.xml', 404, 'invalid path'],
     ['/products/a_/b-/sitemap.xml', 404, 'invalid path'],
+    // only sitemap.xml is a sitemap
+    ['/products/item.xml', 404, 'invalid path'],
+    ['/products/index.xml', 404, 'invalid path'],
+    ['/products/merchant-center-feed.xml', 404, 'invalid path'],
   ]) {
     it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
       const { resp, reads } = await run(path);

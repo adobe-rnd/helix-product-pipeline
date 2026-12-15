@@ -629,6 +629,9 @@ describe('Product JSON Pipe path validation', () => {
   for (const path of [
     '/products/_p/_q/s_t/test-path-0-1797280652',
     '/products/V1.2/item',
+    // product names, not index files: only the catalog is read
+    '/products/sitemap',
+    '/products/merchant-center-feed',
   ]) {
     it(`reads the product for ${path}`, async () => {
       const s3Loader = new FileS3Loader();
