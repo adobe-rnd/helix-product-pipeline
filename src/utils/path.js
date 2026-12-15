@@ -9,6 +9,8 @@
  * OF ANY KIND, either express or implied. See the License for the specific language
  * governing permissions and limitations under the License.
  */
+import { PipelineResponse } from '@adobe/helix-html-pipeline';
+import { checkDeliveryPath } from '@adobe/helix-commerce-shared';
 
 /**
  * Returns a path info for the given resource path
@@ -78,4 +80,26 @@ export function validatePathInfo(info) {
   }
 
   return true;
+}
+
+/**
+ * Applies the Edge Delivery request path checks (characters, illegal sequences, length)
+ * to the original request path.
+ * @param {PathInfo} info path info of the request
+ * @returns {PipelineResponse|null} the error response, or {@code null} if the path passes
+ */
+export function checkRequestPath(info) {
+  if (!info) {
+    return null;
+  }
+  const error = checkDeliveryPath(info.originalPath);
+  if (!error) {
+    return null;
+  }
+  return new PipelineResponse('', {
+    status: error.status,
+    headers: {
+      'x-error': error.message,
+    },
+  });
 }

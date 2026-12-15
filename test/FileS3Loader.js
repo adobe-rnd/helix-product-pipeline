@@ -25,6 +25,7 @@ export class FileS3Loader {
       rewrites: [],
       headerOverride: {},
       contentOverrides: {},
+      keys: [],
     });
   }
 
@@ -56,6 +57,7 @@ export class FileS3Loader {
   async getObject(bucketId, key) {
     // eslint-disable-next-line no-console
     console.log('getObject', bucketId, key);
+    this.keys.push(key);
     const dir = this.dirs[bucketId];
     if (!dir) {
       throw Error(`unknown bucketId: ${bucketId}`);

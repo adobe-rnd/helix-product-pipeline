@@ -9,6 +9,7 @@
  * OF ANY KIND, either express or implied. See the License for the specific language
  * governing permissions and limitations under the License.
  */
+import { isValidDirectoryPath, isValidProductPath } from '@adobe/helix-commerce-shared';
 import { extractLastModified, recordLastModified } from '../utils/last-modified.js';
 
 /**
@@ -26,20 +27,31 @@ export default async function fetchContent(state, req, res) {
   const path = info.path.replace(/\.json$/, '').replace(/\.xml$/, '');
 
   let key;
+  let valid;
 
   // Check if this is an index, sitemap
   if (path.endsWith('/index') || path.endsWith('/sitemap')) {
     // Extract rootPath (directory containing the index)
     // e.g., /products/index -> rootPath = /products
     const rootPath = path.replace(/\/(index|sitemap)$/, '') || '/';
+    valid = isValidDirectoryPath(rootPath, { allowRoot: true });
     key = `${org}/${site}/indices${rootPath}/index.json`;
   } else if (path.endsWith('/merchant-center-feed')) {
     // Extract rootPath for merchant feed
     const rootPath = path.replace(/\/merchant-center-feed$/, '') || '/';
+    valid = isValidDirectoryPath(rootPath, { allowRoot: true });
     key = `${org}/${site}/indices${rootPath}/merchant-feed.json`;
   } else {
     // Regular product path
+    valid = isValidProductPath(path);
     key = `${org}/${site}/catalog${path}.json`;
+  }
+
+  // nothing can be stored under an invalid path, so don't read storage
+  if (!valid) {
+    res.status = 404;
+    res.error = 'invalid path';
+    return;
   }
 
   const ret = await state.s3Loader.getObject(bucketId, key);

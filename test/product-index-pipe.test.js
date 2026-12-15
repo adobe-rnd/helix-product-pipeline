@@ -15,7 +15,7 @@ import esmock from 'esmock';
 import { readFile } from 'fs/promises';
 import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { FileS3Loader } from './FileS3Loader.js';
-import { bodyText } from './utils.js';
+import { bodyText, requestPath, TOO_LONG_PATH } from './utils.js';
 import { productIndexPipe } from '../src/index.js';
 import { toSpreadsheet, toSpreadsheetJSON } from '../src/product-index-pipe.js';
 import { joinParts } from '../src/utils/body.js';
@@ -781,4 +781,43 @@ describe('Product Index Pipe Test', () => {
       assert.ok(errors.some((m) => /index rendering failed mid-response/.test(m)));
     });
   });
+});
+
+describe('Product Index Pipe path validation', () => {
+  const run = (path, s3Loader = new FileS3Loader()) => requestPath(
+    productIndexPipe,
+    DEFAULT_STATE,
+    path,
+    s3Loader,
+  );
+
+  for (const [path, status, error] of [
+    ['/products/a%20b/index.json', 404, 'Unsupported characters in path'],
+    ['/products/a..b/index.json', 400, 'Illegal path'],
+    [`${TOO_LONG_PATH}/index.json`, 400, 'Path too long (max length: 950)'],
+    ['/products/a--b/index.json', 404, 'invalid path'],
+    ['/products/-a/index.json', 404, 'invalid path'],
+    ['/products/a_/b-/index.json', 404, 'invalid path'],
+  ]) {
+    it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, status);
+      assert.strictEqual(resp.headers.get('x-error'), error);
+      assert.deepStrictEqual(reads, []);
+    });
+  }
+
+  for (const [path, key] of [
+    // the indexer stores the root index under rootPath '/'
+    ['/index.json', 'org/site/indices//index.json'],
+    ['/products/_p/index.json', 'org/site/indices/products/_p/index.json'],
+    ['/products/_p/_q/s_t/index.json', 'org/site/indices/products/_p/_q/s_t/index.json'],
+    ['/products/V1.2/index.json', 'org/site/indices/products/V1.2/index.json'],
+  ]) {
+    it(`reads ${key}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, 200);
+      assert.deepStrictEqual(reads, [key]);
+    });
+  }
 });

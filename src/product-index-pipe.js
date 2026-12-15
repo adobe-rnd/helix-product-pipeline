@@ -12,7 +12,7 @@
 
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
-import { validatePathInfo } from './utils/path.js';
+import { checkRequestPath, validatePathInfo } from './utils/path.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
 import { setLastModified } from './utils/last-modified.js';
@@ -208,6 +208,11 @@ export async function productIndexPipe(state, req) {
   const { log, info } = state;
   const { extension } = info;
   state.type = 'index';
+
+  const pathError = checkRequestPath(state.info);
+  if (pathError) {
+    return pathError;
+  }
 
   if (!validatePathInfo(state.info)) {
     return new PipelineResponse('', {

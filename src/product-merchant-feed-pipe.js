@@ -12,7 +12,7 @@
 
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
-import { validatePathInfo } from './utils/path.js';
+import { checkRequestPath, validatePathInfo } from './utils/path.js';
 import { joinParts, renderOnce, toStreamBody } from './utils/body.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
@@ -196,6 +196,11 @@ export async function productMerchantFeedPipe(state, req) {
   const { log, info } = state;
   const { extension } = info;
   state.type = 'merchant-feed';
+
+  const pathError = checkRequestPath(state.info);
+  if (pathError) {
+    return pathError;
+  }
 
   if (!validatePathInfo(state.info)) {
     return new PipelineResponse('', {

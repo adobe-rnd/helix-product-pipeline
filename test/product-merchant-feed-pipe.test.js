@@ -15,7 +15,7 @@ import esmock from 'esmock';
 import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { readFile } from 'fs/promises';
 import { FileS3Loader } from './FileS3Loader.js';
-import { bodyText } from './utils.js';
+import { bodyText, requestPath, TOO_LONG_PATH } from './utils.js';
 import { productMerchantFeedPipe } from '../src/index.js';
 import { toFeedXML } from '../src/product-merchant-feed-pipe.js';
 import { getPathInfo } from '../src/utils/path.js';
@@ -826,4 +826,43 @@ describe('Product Merchant Feed Pipe Test', () => {
       assert.strictEqual((await run(store, `${url}?include=noindex`)).resp.status, 500);
     });
   });
+});
+
+describe('Product Merchant Feed Pipe path validation', () => {
+  const run = (path, s3Loader = new FileS3Loader()) => requestPath(
+    productMerchantFeedPipe,
+    DEFAULT_STATE,
+    path,
+    s3Loader,
+  );
+
+  for (const [path, status, error] of [
+    ['/products/a%20b/merchant-center-feed.xml', 404, 'Unsupported characters in path'],
+    ['/products/a..b/merchant-center-feed.xml', 400, 'Illegal path'],
+    [`${TOO_LONG_PATH}/merchant-center-feed.xml`, 400, 'Path too long (max length: 950)'],
+    ['/products/a--b/merchant-center-feed.xml', 404, 'invalid path'],
+    ['/products/-a/merchant-center-feed.xml', 404, 'invalid path'],
+    ['/products/a_/b-/merchant-center-feed.xml', 404, 'invalid path'],
+  ]) {
+    it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, status);
+      assert.strictEqual(resp.headers.get('x-error'), error);
+      assert.deepStrictEqual(reads, []);
+    });
+  }
+
+  for (const [path, key] of [
+    // the indexer stores the root index under rootPath '/'
+    ['/merchant-center-feed.xml', 'org/site/indices//merchant-feed.json'],
+    ['/products/_p/merchant-center-feed.xml', 'org/site/indices/products/_p/merchant-feed.json'],
+    ['/products/_p/_q/s_t/merchant-center-feed.xml', 'org/site/indices/products/_p/_q/s_t/merchant-feed.json'],
+    ['/products/V1.2/merchant-center-feed.xml', 'org/site/indices/products/V1.2/merchant-feed.json'],
+  ]) {
+    it(`reads ${key}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, 200);
+      assert.deepStrictEqual(reads, [key]);
+    });
+  }
 });

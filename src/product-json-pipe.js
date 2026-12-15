@@ -12,7 +12,7 @@
 
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
-import { validatePathInfo } from './utils/path.js';
+import { checkRequestPath, validatePathInfo } from './utils/path.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
 import transformImages from './steps/transform-images.js';
@@ -25,6 +25,11 @@ export async function productJSONPipe(state, req) {
   const { log, info } = state;
   const { extension } = info;
   state.type = 'json';
+
+  const pathError = checkRequestPath(state.info);
+  if (pathError) {
+    return pathError;
+  }
 
   if (!validatePathInfo(state.info)) {
     return new PipelineResponse('', {
