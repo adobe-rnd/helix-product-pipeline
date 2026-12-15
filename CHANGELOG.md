@@ -1,3 +1,14 @@
+## [2.16.4](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.3...v2.16.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* answer rejected path info with 400 Illegal path ([505e836](https://github.com/adobe-rnd/helix-product-pipeline/commit/505e836422ac4ef89139d90caa300531fe62bc98))
+* choose the storage key by pipe type, not by path suffix ([dcc9533](https://github.com/adobe-rnd/helix-product-pipeline/commit/dcc95333d0a81c1cc5a566fed11baa8569759719))
+* log rejected request paths and answer an unparsed site root with 404 ([3fe2e33](https://github.com/adobe-rnd/helix-product-pipeline/commit/3fe2e3343bd016c72878a746443658e90d218337))
+* read the root index and feed without a double slash in the key ([f82af16](https://github.com/adobe-rnd/helix-product-pipeline/commit/f82af16139cca2f1b31d5a41c88e360ae1d248e4))
+* validate product and index paths before reading from storage ([cc0910f](https://github.com/adobe-rnd/helix-product-pipeline/commit/cc0910f64806d3a609b7dae18cd04ebdbbae08bf))
+
 ## [2.16.3](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.2...v2.16.3) (2026-12-11)
 
 
