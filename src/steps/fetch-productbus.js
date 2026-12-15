@@ -9,15 +9,8 @@
  * OF ANY KIND, either express or implied. See the License for the specific language
  * governing permissions and limitations under the License.
  */
-import { isValidDirectoryPath, isValidProductPath } from '@adobe/helix-commerce-shared';
+import { indexStoreKey, isValidDirectoryPath, isValidProductPath } from '@adobe/helix-commerce-shared';
 import { extractLastModified, recordLastModified } from '../utils/last-modified.js';
-
-/**
- * Storage prefix of an index root: `/products` → `/products`, `/` → `` (no double slash).
- * @param {string} rootPath
- * @returns {string}
- */
-const indexPrefix = (rootPath) => (rootPath === '/' ? '' : rootPath);
 
 /**
  * Storage file of each index-backed pipe, and the request file name it serves.
@@ -54,7 +47,7 @@ function storageKey(state) {
   if (!isValidDirectoryPath(rootPath, { allowRoot: true })) {
     return null;
   }
-  return `${org}/${site}/indices${indexPrefix(rootPath)}/${index.store}`;
+  return indexStoreKey(org, site, rootPath, index.store);
 }
 
 /**
