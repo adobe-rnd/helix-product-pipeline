@@ -69,7 +69,7 @@ describe('Product HTML Pipe Test', () => {
 
     const result = await productHTMLPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/product-configurable.json')),
+      new PipelineRequest(new URL('https://acme.com//products/product-configurable.json')),
     );
     assert.strictEqual(result.status, 400);
     assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
@@ -1980,6 +1980,20 @@ describe('Product HTML Pipe path validation', () => {
     assert.strictEqual(await new Response(resp.body).text(), edgeHTML);
     assert.ok(!resp.headers.get('x-error'));
     assert.deepStrictEqual(reads, []);
+  });
+
+  it('returns 404 for a site root parsed with getPathInfo', async () => {
+    const state = DEFAULT_STATE(DEFAULT_CONFIG, {
+      log: console,
+      ref: 'main',
+      path: '/',
+      partition: 'live',
+      timer: { update: () => {} },
+    });
+    state.info = getPathInfo('/');
+    const resp = await productHTMLPipe(state, new PipelineRequest(new URL('https://acme.com/')));
+    assert.strictEqual(resp.status, 404);
+    assert.strictEqual(resp.headers.get('x-error'), 'invalid path');
   });
 
   it('returns 404 for the site root without reading storage', async () => {

@@ -114,7 +114,7 @@ describe('Product Sitemap Pipe Test', () => {
 
     const result = await productSitemapPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/sitemap.xml')),
+      new PipelineRequest(new URL('https://acme.com//products/sitemap.xml')),
     );
     assert.strictEqual(result.status, 400);
     assert.strictEqual(result.headers.get('x-error'), 'Illegal path');

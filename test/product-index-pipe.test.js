@@ -177,7 +177,7 @@ describe('Product Index Pipe Test', () => {
 
     const result = await productIndexPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/product-configurable.json')),
+      new PipelineRequest(new URL('https://acme.com//products/product-configurable.json')),
     );
     assert.strictEqual(result.status, 400);
     assert.strictEqual(result.headers.get('x-error'), 'Illegal path');

@@ -36,7 +36,7 @@ export async function productHTMLPipe(state, req) {
   const { log } = state;
   state.type = 'html';
 
-  const pathError = checkRequestPath(state.info);
+  const pathError = checkRequestPath(state, req);
   if (pathError) {
     return pathError;
   }

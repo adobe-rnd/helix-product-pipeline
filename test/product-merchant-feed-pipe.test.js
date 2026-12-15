@@ -151,7 +151,7 @@ describe('Product Merchant Feed Pipe Test', () => {
 
     const result = await productMerchantFeedPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/merchant-center-feed.xml')),
+      new PipelineRequest(new URL('https://acme.com//products/merchant-center-feed.xml')),
     );
     assert.strictEqual(result.status, 400);
     assert.strictEqual(result.headers.get('x-error'), 'Illegal path');

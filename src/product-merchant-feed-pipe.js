@@ -195,7 +195,7 @@ export function toFeedXML(state, req, merchantFeed) {
 export async function productMerchantFeedPipe(state, req) {
   state.type = 'merchant-feed';
 
-  const pathError = checkRequestPath(state.info);
+  const pathError = checkRequestPath(state, req);
   if (pathError) {
     return pathError;
   }

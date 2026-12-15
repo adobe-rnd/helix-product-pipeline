@@ -24,7 +24,7 @@ import { applyProductPriceRule } from './steps/apply-price-rules.js';
 export async function productJSONPipe(state, req) {
   state.type = 'json';
 
-  const pathError = checkRequestPath(state.info);
+  const pathError = checkRequestPath(state, req);
   if (pathError) {
     return pathError;
   }

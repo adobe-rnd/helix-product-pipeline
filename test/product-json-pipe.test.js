@@ -175,7 +175,7 @@ describe('Product JSON Pipe Test', () => {
 
     const result = await productJSONPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/product-configurable.json')),
+      new PipelineRequest(new URL('https://acme.com//products/product-configurable.json')),
     );
     assert.strictEqual(result.status, 400);
     assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
@@ -625,6 +625,18 @@ describe('Product JSON Pipe path validation', () => {
       assert.deepStrictEqual(reads, []);
     });
   }
+
+  it('logs the status of a rejected request without the path', async () => {
+    const messages = [];
+    const log = { ...console, info: (msg) => messages.push(msg) };
+    const state = DEFAULT_STATE({ log, path: '/products/a..b/item.json' });
+    const resp = await productJSONPipe(
+      state,
+      new PipelineRequest(new URL('https://acme.com/products/a..b/item.json')),
+    );
+    assert.strictEqual(resp.status, 400);
+    assert.deepStrictEqual(messages, ['pipeline status: 400 Illegal path']);
+  });
 
   for (const path of [
     '/products/_p/_q/s_t/test-path-0-1797280652',

@@ -126,7 +126,7 @@ export function toSitemapXML(state, index) {
 export async function productSitemapPipe(state, req) {
   state.type = 'sitemap';
 
-  const pathError = checkRequestPath(state.info);
+  const pathError = checkRequestPath(state, req);
   if (pathError) {
     return pathError;
   }

@@ -207,7 +207,7 @@ export function toSpreadsheetJSON(index, includes, pagination = {}) {
 export async function productIndexPipe(state, req) {
   state.type = 'index';
 
-  const pathError = checkRequestPath(state.info);
+  const pathError = checkRequestPath(state, req);
   if (pathError) {
     return pathError;
   }
