@@ -12,6 +12,7 @@
 
 import assert from 'assert';
 import { HtmlDiffer } from '@markedjs/html-differ';
+import { PipelineRequest } from '@adobe/helix-html-pipeline';
 
 export function getDiffVersions(diff) {
   const charsAroundDiff = 40;
@@ -78,4 +79,41 @@ export async function assertHTMLEquals(actualHtml, expectedHtml) {
  */
 export async function bodyText(resp) {
   return typeof resp.body === 'string' ? resp.body : new Response(resp.body).text();
+}
+
+/** A 951-character product path, one over the Edge Delivery limit. */
+export const TOO_LONG_PATH = `/products/${'a'.repeat(941)}`;
+
+/**
+ * A request path of exactly `length` characters (default 951, one over the Edge Delivery
+ * limit) under `/products/`, ending with `suffix`.
+ * @param {string} suffix e.g. `/index.json`
+ * @param {number} [length=951]
+ * @returns {string}
+ */
+export function pathOfLength(suffix, length = 951) {
+  return `/products/${'a'.repeat(length - '/products/'.length - suffix.length)}${suffix}`;
+}
+
+/**
+ * Runs `pipe` for a request to `path`, with the path info the worker creates.
+ * @param {Function} pipe
+ * @param {(opts: object) => import('@adobe/helix-html-pipeline').PipelineState} makeState
+ * @param {string} path
+ * @param {import('./FileS3Loader.js').FileS3Loader} s3Loader
+ * @returns {Promise<{ resp: any, reads: string[] }>} the response and the catalog or
+ *   indices keys read from storage
+ */
+export async function requestPath(pipe, makeState, path, s3Loader) {
+  const state = makeState({
+    log: console,
+    s3Loader,
+    ref: 'main',
+    path,
+    partition: 'live',
+    timer: { update: () => {} },
+  });
+  const resp = await pipe(state, new PipelineRequest(new URL(`https://acme.com${path}`)));
+  const reads = s3Loader.keys.filter((key) => /^org\/site\/(catalog|indices)\//.test(key));
+  return { resp, reads };
 }

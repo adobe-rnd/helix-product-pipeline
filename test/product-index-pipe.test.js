@@ -15,7 +15,7 @@ import esmock from 'esmock';
 import { readFile } from 'fs/promises';
 import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { FileS3Loader } from './FileS3Loader.js';
-import { bodyText } from './utils.js';
+import { bodyText, pathOfLength, requestPath } from './utils.js';
 import { productIndexPipe } from '../src/index.js';
 import { toSpreadsheet, toSpreadsheetJSON } from '../src/product-index-pipe.js';
 import { joinParts } from '../src/utils/body.js';
@@ -163,7 +163,7 @@ describe('Product Index Pipe Test', () => {
     assert.strictEqual(result.headers.get('x-error'), 'failed to load org/site/indices/products/index.json from product-bus: 404');
   });
 
-  it('returns 404 for invalid path info', async () => {
+  it('returns 400 when the path info was rejected (//, . or .. segments)', async () => {
     const state = DEFAULT_STATE({
       log: console,
       ref: 'main',
@@ -173,14 +173,14 @@ describe('Product Index Pipe Test', () => {
         update: () => { },
       },
     });
-    state.info = false;
+    state.info = null;
 
     const result = await productIndexPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/product-configurable.json')),
+      new PipelineRequest(new URL('https://acme.com//products/product-configurable.json')),
     );
-    assert.strictEqual(result.status, 404);
-    assert.strictEqual(result.headers.get('x-error'), 'invalid path');
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
   });
 
   it('sets state type to index', async () => {
@@ -781,4 +781,51 @@ describe('Product Index Pipe Test', () => {
       assert.ok(errors.some((m) => /index rendering failed mid-response/.test(m)));
     });
   });
+});
+
+describe('Product Index Pipe path validation', () => {
+  const run = (path, s3Loader = new FileS3Loader()) => requestPath(
+    productIndexPipe,
+    DEFAULT_STATE,
+    path,
+    s3Loader,
+  );
+
+  for (const [path, status, error] of [
+    ['/products/a%20b/index.json', 404, 'Unsupported characters in path'],
+    ['/products/a..b/index.json', 400, 'Illegal path'],
+    [pathOfLength('/index.json'), 400, 'Path too long (max length: 950)'],
+    ['/products/a--b/index.json', 404, 'invalid path'],
+    ['/products/-a/index.json', 404, 'invalid path'],
+    ['/products/a_/b-/index.json', 404, 'invalid path'],
+    // only index.json is an index
+    ['/products/sitemap.json', 404, 'invalid path'],
+    ['/products/merchant-center-feed.json', 404, 'invalid path'],
+  ]) {
+    it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, status);
+      assert.strictEqual(resp.headers.get('x-error'), error);
+      assert.deepStrictEqual(reads, []);
+    });
+  }
+
+  it('reads storage for a 950-character path', async () => {
+    const path = pathOfLength('/index.json', 950);
+    const { reads } = await run(path);
+    assert.deepStrictEqual(reads, [`org/site/indices${path.slice(0, -'/index.json'.length)}/index.json`]);
+  });
+
+  for (const [path, key] of [
+    ['/index.json', 'org/site/indices/index.json'],
+    ['/products/_p/index.json', 'org/site/indices/products/_p/index.json'],
+    ['/products/_p/_q/s_t/index.json', 'org/site/indices/products/_p/_q/s_t/index.json'],
+    ['/products/V1.2/index.json', 'org/site/indices/products/V1.2/index.json'],
+  ]) {
+    it(`reads ${key}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, 200);
+      assert.deepStrictEqual(reads, [key]);
+    });
+  }
 });

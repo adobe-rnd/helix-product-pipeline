@@ -16,6 +16,7 @@ import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { FileS3Loader } from './FileS3Loader.js';
 import { productJSONPipe } from '../src/index.js';
 import { getPathInfo } from '../src/utils/path.js';
+import { requestPath, TOO_LONG_PATH } from './utils.js';
 
 const DEFAULT_CONFIG = {
   contentBusId: 'foo-id',
@@ -160,7 +161,7 @@ describe('Product JSON Pipe Test', () => {
     assert.strictEqual(result.headers.get('x-error'), 'failed to load org/site/catalog/products/product-404.json from product-bus: 404');
   });
 
-  it('returns 404 for invalid path info', async () => {
+  it('returns 400 when the path info was rejected (//, . or .. segments)', async () => {
     const state = DEFAULT_STATE({
       log: console,
       ref: 'main',
@@ -170,14 +171,14 @@ describe('Product JSON Pipe Test', () => {
         update: () => { },
       },
     });
-    state.info = false;
+    state.info = null;
 
     const result = await productJSONPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/product-configurable.json')),
+      new PipelineRequest(new URL('https://acme.com//products/product-configurable.json')),
     );
-    assert.strictEqual(result.status, 404);
-    assert.strictEqual(result.headers.get('x-error'), 'invalid path');
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
   });
 
   it('sets state type to json', async () => {
@@ -596,4 +597,61 @@ describe('Product JSON Pipe Test', () => {
     // The error message should be cleaned by cleanupHeaderValue
     assert(result.headers.get('x-error'), 'Should have cleaned error message');
   });
+});
+
+describe('Product JSON Pipe path validation', () => {
+  const run = (path, s3Loader = new FileS3Loader()) => requestPath(
+    productJSONPipe,
+    DEFAULT_STATE,
+    path,
+    s3Loader,
+  );
+
+  for (const [path, status, error] of [
+    ['/products/a%20b.json', 404, 'Unsupported characters in path'],
+    ['/products/a..b/item.json', 400, 'Illegal path'],
+    [`${TOO_LONG_PATH}.json`, 400, 'Path too long (max length: 950)'],
+    // valid product path, but its .json URL is over the limit
+    [`${TOO_LONG_PATH.slice(0, -5)}.json`, 400, 'Path too long (max length: 950)'],
+    ['/products/test-path_0-1.json', 404, 'invalid path'],
+    ['/products/Item.json', 404, 'invalid path'],
+    ['/products/a--b/item.json', 404, 'invalid path'],
+    ['/products/-a/item.json', 404, 'invalid path'],
+  ]) {
+    it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, status);
+      assert.strictEqual(resp.headers.get('x-error'), error);
+      assert.deepStrictEqual(reads, []);
+    });
+  }
+
+  it('logs the status of a rejected request without the path', async () => {
+    const messages = [];
+    const log = { ...console, info: (msg) => messages.push(msg) };
+    const state = DEFAULT_STATE({ log, path: '/products/a..b/item.json' });
+    const resp = await productJSONPipe(
+      state,
+      new PipelineRequest(new URL('https://acme.com/products/a..b/item.json')),
+    );
+    assert.strictEqual(resp.status, 400);
+    assert.deepStrictEqual(messages, ['pipeline status: 400 Illegal path']);
+  });
+
+  for (const path of [
+    '/products/_p/_q/s_t/test-path-0-1797280652',
+    '/products/V1.2/item',
+    // product names, not index files: only the catalog is read
+    '/products/sitemap',
+    '/products/merchant-center-feed',
+  ]) {
+    it(`reads the product for ${path}`, async () => {
+      const s3Loader = new FileS3Loader();
+      s3Loader.override(`${path.split('/').pop()}.json`, JSON.stringify({ sku: 'sku-1', name: 'Item' }));
+      const { resp, reads } = await run(`${path}.json`, s3Loader);
+      assert.strictEqual(resp.status, 200);
+      assert.strictEqual(JSON.parse(resp.body).sku, 'sku-1');
+      assert.deepStrictEqual(reads, [`org/site/catalog${path}.json`]);
+    });
+  }
 });

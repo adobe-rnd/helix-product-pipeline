@@ -22,6 +22,7 @@ import { FileS3Loader } from './FileS3Loader.js';
 import { productHTMLPipe } from '../src/index.js';
 import { getPathInfo } from '../src/utils/path.js';
 import { getUnauthorizedBody } from '../src/utils/http-response.js';
+import { requestPath, TOO_LONG_PATH } from './utils.js';
 
 const DEFAULT_CONFIG = {
   contentBusId: 'foo-id',
@@ -54,7 +55,7 @@ function assertSocialImageTags(html, expected) {
 }
 
 describe('Product HTML Pipe Test', () => {
-  it('returns 404 for invalid path info', async () => {
+  it('returns 400 when the path info was rejected (//, . or .. segments)', async () => {
     const state = DEFAULT_STATE(DEFAULT_CONFIG, {
       log: console,
       ref: 'main',
@@ -64,14 +65,14 @@ describe('Product HTML Pipe Test', () => {
         update: () => { },
       },
     });
-    state.info = false;
+    state.info = null;
 
     const result = await productHTMLPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/product-configurable.json')),
+      new PipelineRequest(new URL('https://acme.com//products/product-configurable.json')),
     );
-    assert.strictEqual(result.status, 404);
-    assert.strictEqual(result.headers.get('x-error'), 'invalid path');
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
   });
 
   it('renders a configurable product html', async () => {
@@ -1913,4 +1914,121 @@ describe('Product HTML Pipe Test', () => {
     assert.strictEqual(edgeCall.options.headers.authorization, undefined);
     fetchMock.unmockGlobal();
   });
+});
+
+describe('Product HTML Pipe path validation', () => {
+  const run = (urlPath, s3Loader = new FileS3Loader()) => requestPath(
+    productHTMLPipe,
+    (opts) => DEFAULT_STATE(DEFAULT_CONFIG, opts),
+    urlPath,
+    s3Loader,
+  );
+
+  beforeEach(() => {
+    fetchMock.removeRoutes();
+    fetchMock.clearHistory();
+    fetchMock.mockGlobal();
+    fetchMock.get('https://main--site--org.aem.live/404.html', {
+      body: '<html>not found</html>',
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+  });
+
+  afterEach(() => {
+    fetchMock.unmockGlobal();
+    fetchMock.removeRoutes();
+  });
+
+  for (const [urlPath, status, error] of [
+    ['/products/a%20b', 404, 'Unsupported characters in path'],
+    ['/products/a..b/item', 400, 'Illegal path'],
+    [TOO_LONG_PATH, 400, 'Path too long (max length: 950)'],
+  ]) {
+    it(`returns ${status} without any fetch for ${urlPath.slice(0, 40)}`, async () => {
+      const { resp, reads } = await run(urlPath);
+      assert.strictEqual(resp.status, status);
+      assert.strictEqual(resp.headers.get('x-error'), error);
+      assert.deepStrictEqual(reads, []);
+      assert.strictEqual(fetchMock.callHistory.calls().length, 0);
+    });
+  }
+
+  for (const urlPath of [
+    '/products/test-path_0-1',
+    '/products/Item',
+    '/products/a--b/item',
+    '/products/item.html',
+  ]) {
+    it(`serves the Edge Delivery 404 without reading the catalog for ${urlPath}`, async () => {
+      fetchMock.get(`https://main--site--org.aem.live${urlPath}`, { status: 404 });
+      const { resp, reads } = await run(urlPath);
+      assert.strictEqual(resp.status, 404);
+      assert.strictEqual(resp.headers.get('x-error'), 'invalid path');
+      assert.strictEqual(resp.body, '<html>not found</html>');
+      assert.deepStrictEqual(reads, []);
+    });
+  }
+
+  it('serves authored Edge Delivery content for an invalid product path', async () => {
+    const edgeHTML = '<!DOCTYPE html><html><head><title>Page</title></head><body><main><h1>Page</h1></main></body></html>';
+    fetchMock.get('https://main--site--org.aem.live/products/test-path_0-1', {
+      body: edgeHTML,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+    const { resp, reads } = await run('/products/test-path_0-1');
+    assert.strictEqual(resp.status, 200);
+    assert.strictEqual(await new Response(resp.body).text(), edgeHTML);
+    assert.ok(!resp.headers.get('x-error'));
+    assert.deepStrictEqual(reads, []);
+  });
+
+  it('returns 404 for a site root parsed with getPathInfo', async () => {
+    const state = DEFAULT_STATE(DEFAULT_CONFIG, {
+      log: console,
+      ref: 'main',
+      path: '/',
+      partition: 'live',
+      timer: { update: () => {} },
+    });
+    state.info = getPathInfo('/');
+    const resp = await productHTMLPipe(state, new PipelineRequest(new URL('https://acme.com/')));
+    assert.strictEqual(resp.status, 404);
+    assert.strictEqual(resp.headers.get('x-error'), 'invalid path');
+  });
+
+  it('returns 404 for the site root without reading storage', async () => {
+    const { resp, reads } = await run('/');
+    assert.strictEqual(resp.status, 404);
+    assert.strictEqual(resp.headers.get('x-error'), 'invalid path');
+    assert.deepStrictEqual(reads, []);
+  });
+
+  it('serves the Edge Delivery redirect for an invalid product path', async () => {
+    fetchMock.get('https://main--site--org.aem.live/products/test-path_0-1', {
+      status: 301,
+      headers: { location: '/products/test-path-0-1' },
+    });
+    const { resp, reads } = await run('/products/test-path_0-1');
+    assert.strictEqual(resp.status, 301);
+    assert.strictEqual(resp.headers.get('location'), '/products/test-path-0-1');
+    assert.deepStrictEqual(reads, []);
+  });
+
+  for (const urlPath of [
+    '/products/_p/_q/s_t/test-path-0-1797280652',
+    '/products/V1.2/item',
+    // product names, not index files: only the catalog is read
+    '/products/sitemap',
+    '/products/merchant-center-feed',
+  ]) {
+    it(`renders the product for ${urlPath}`, async () => {
+      fetchMock.get(`https://main--site--org.aem.live${urlPath}`, { status: 404 });
+      const s3Loader = new FileS3Loader();
+      s3Loader.rewrite(`${urlPath}.json`, 'product-configurable.json');
+      const { resp, reads } = await run(urlPath, s3Loader);
+      assert.strictEqual(resp.status, 200);
+      assert.ok(resp.body.includes('BlitzMax 5000'));
+      assert.deepStrictEqual(reads, [`org/site/catalog${urlPath}.json`]);
+    });
+  }
 });

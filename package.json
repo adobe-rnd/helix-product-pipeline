@@ -45,6 +45,7 @@
     "node": ">=16.x"
   },
   "dependencies": {
+    "@adobe/helix-commerce-shared": "1.22.1",
     "@adobe/helix-html-pipeline": "6.27.9",
     "@adobe/helix-shared-utils": "3.0.2",
     "dayjs": "1.11.19",
@@ -60,8 +61,7 @@
     "unified": "11.0.5",
     "unist-util-select": "5.1.0",
     "unist-util-visit": "5.0.0",
-    "unist-util-visit-parents": "6.0.1",
-    "@adobe/helix-commerce-shared": "1.21.1"
+    "unist-util-visit-parents": "6.0.1"
   },
   "devDependencies": {
     "@adobe/eslint-config-helix": "3.0.33",

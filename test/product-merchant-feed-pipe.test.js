@@ -15,7 +15,7 @@ import esmock from 'esmock';
 import { PipelineRequest, PipelineState } from '@adobe/helix-html-pipeline';
 import { readFile } from 'fs/promises';
 import { FileS3Loader } from './FileS3Loader.js';
-import { bodyText } from './utils.js';
+import { bodyText, pathOfLength, requestPath } from './utils.js';
 import { productMerchantFeedPipe } from '../src/index.js';
 import { toFeedXML } from '../src/product-merchant-feed-pipe.js';
 import { getPathInfo } from '../src/utils/path.js';
@@ -137,7 +137,7 @@ describe('Product Merchant Feed Pipe Test', () => {
     assert.strictEqual(result.headers.get('x-error'), 'failed to load org/site/indices/products/merchant-feed.json from product-bus: 404');
   });
 
-  it('returns 404 for invalid path info', async () => {
+  it('returns 400 when the path info was rejected (//, . or .. segments)', async () => {
     const state = DEFAULT_STATE({
       log: console,
       ref: 'main',
@@ -147,14 +147,14 @@ describe('Product Merchant Feed Pipe Test', () => {
         update: () => { },
       },
     });
-    state.info = false;
+    state.info = null;
 
     const result = await productMerchantFeedPipe(
       state,
-      new PipelineRequest(new URL('https://acme.com/products/merchant-center-feed.xml')),
+      new PipelineRequest(new URL('https://acme.com//products/merchant-center-feed.xml')),
     );
-    assert.strictEqual(result.status, 404);
-    assert.strictEqual(result.headers.get('x-error'), 'invalid path');
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
   });
 
   it('sets state type to merchant-feed', async () => {
@@ -826,4 +826,50 @@ describe('Product Merchant Feed Pipe Test', () => {
       assert.strictEqual((await run(store, `${url}?include=noindex`)).resp.status, 500);
     });
   });
+});
+
+describe('Product Merchant Feed Pipe path validation', () => {
+  const run = (path, s3Loader = new FileS3Loader()) => requestPath(
+    productMerchantFeedPipe,
+    DEFAULT_STATE,
+    path,
+    s3Loader,
+  );
+
+  for (const [path, status, error] of [
+    ['/products/a%20b/merchant-center-feed.xml', 404, 'Unsupported characters in path'],
+    ['/products/a..b/merchant-center-feed.xml', 400, 'Illegal path'],
+    [pathOfLength('/merchant-center-feed.xml'), 400, 'Path too long (max length: 950)'],
+    ['/products/a--b/merchant-center-feed.xml', 404, 'invalid path'],
+    ['/products/-a/merchant-center-feed.xml', 404, 'invalid path'],
+    ['/products/a_/b-/merchant-center-feed.xml', 404, 'invalid path'],
+    // only merchant-center-feed.xml is a merchant feed
+    ['/products/sitemap.xml', 404, 'invalid path'],
+  ]) {
+    it(`returns ${status} without reading storage for ${path.slice(0, 40)}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, status);
+      assert.strictEqual(resp.headers.get('x-error'), error);
+      assert.deepStrictEqual(reads, []);
+    });
+  }
+
+  it('reads storage for a 950-character path', async () => {
+    const path = pathOfLength('/merchant-center-feed.xml', 950);
+    const { reads } = await run(path);
+    assert.deepStrictEqual(reads, [`org/site/indices${path.slice(0, -'/merchant-center-feed.xml'.length)}/merchant-feed.json`]);
+  });
+
+  for (const [path, key] of [
+    ['/merchant-center-feed.xml', 'org/site/indices/merchant-feed.json'],
+    ['/products/_p/merchant-center-feed.xml', 'org/site/indices/products/_p/merchant-feed.json'],
+    ['/products/_p/_q/s_t/merchant-center-feed.xml', 'org/site/indices/products/_p/_q/s_t/merchant-feed.json'],
+    ['/products/V1.2/merchant-center-feed.xml', 'org/site/indices/products/V1.2/merchant-feed.json'],
+  ]) {
+    it(`reads ${key}`, async () => {
+      const { resp, reads } = await run(path);
+      assert.strictEqual(resp.status, 200);
+      assert.deepStrictEqual(reads, [key]);
+    });
+  }
 });

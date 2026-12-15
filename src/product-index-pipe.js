@@ -12,7 +12,7 @@
 
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
-import { validatePathInfo } from './utils/path.js';
+import { checkRequestPath } from './utils/path.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
 import { setLastModified } from './utils/last-modified.js';
@@ -205,18 +205,15 @@ export function toSpreadsheetJSON(index, includes, pagination = {}) {
 }
 
 export async function productIndexPipe(state, req) {
-  const { log, info } = state;
-  const { extension } = info;
   state.type = 'index';
 
-  if (!validatePathInfo(state.info)) {
-    return new PipelineResponse('', {
-      status: 404,
-      headers: {
-        'x-error': 'invalid path',
-      },
-    });
+  const pathError = checkRequestPath(state, req);
+  if (pathError) {
+    return pathError;
   }
+
+  const { log, info } = state;
+  const { extension } = info;
 
   if (extension !== '.json') {
     log.error('only json resources supported.');

@@ -13,7 +13,7 @@
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
 import addHeadingIds from './steps/add-heading-ids.js';
-import { getPathInfo, validatePathInfo } from './utils/path.js';
+import { checkRequestPath, getPathInfo, validatePathInfo } from './utils/path.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
 import transformImages from './steps/transform-images.js';
@@ -35,6 +35,11 @@ import { applyProductPriceRule } from './steps/apply-price-rules.js';
 export async function productHTMLPipe(state, req) {
   const { log } = state;
   state.type = 'html';
+
+  const pathError = checkRequestPath(state, req);
+  if (pathError) {
+    return pathError;
+  }
 
   state.info = getPathInfo(state.info.path);
 

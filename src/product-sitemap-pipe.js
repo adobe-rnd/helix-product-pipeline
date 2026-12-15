@@ -14,7 +14,7 @@ import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipelin
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
-import { validatePathInfo } from './utils/path.js';
+import { checkRequestPath } from './utils/path.js';
 import { joinParts, renderOnce, toStreamBody } from './utils/body.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
@@ -124,18 +124,15 @@ export function toSitemapXML(state, index) {
  * @returns {Promise<PipelineResponse>}
  */
 export async function productSitemapPipe(state, req) {
-  const { log, info } = state;
-  const { extension } = info;
   state.type = 'sitemap';
 
-  if (!validatePathInfo(state.info)) {
-    return new PipelineResponse('', {
-      status: 404,
-      headers: {
-        'x-error': 'invalid path',
-      },
-    });
+  const pathError = checkRequestPath(state, req);
+  if (pathError) {
+    return pathError;
   }
+
+  const { log, info } = state;
+  const { extension } = info;
 
   if (extension !== '.xml') {
     log.error('only xml resources supported.');
