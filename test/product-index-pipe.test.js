@@ -808,8 +808,7 @@ describe('Product Index Pipe path validation', () => {
   }
 
   for (const [path, key] of [
-    // the indexer stores the root index under rootPath '/'
-    ['/index.json', 'org/site/indices//index.json'],
+    ['/index.json', 'org/site/indices/index.json'],
     ['/products/_p/index.json', 'org/site/indices/products/_p/index.json'],
     ['/products/_p/_q/s_t/index.json', 'org/site/indices/products/_p/_q/s_t/index.json'],
     ['/products/V1.2/index.json', 'org/site/indices/products/V1.2/index.json'],

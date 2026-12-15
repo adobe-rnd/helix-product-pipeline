@@ -444,8 +444,7 @@ describe('Product Sitemap Pipe path validation', () => {
   }
 
   for (const [path, key] of [
-    // the indexer stores the root index under rootPath '/'
-    ['/sitemap.xml', 'org/site/indices//index.json'],
+    ['/sitemap.xml', 'org/site/indices/index.json'],
     ['/products/_p/sitemap.xml', 'org/site/indices/products/_p/index.json'],
     ['/products/_p/_q/s_t/sitemap.xml', 'org/site/indices/products/_p/_q/s_t/index.json'],
     ['/products/V1.2/sitemap.xml', 'org/site/indices/products/V1.2/index.json'],

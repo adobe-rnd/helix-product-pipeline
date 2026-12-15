@@ -13,6 +13,13 @@ import { isValidDirectoryPath, isValidProductPath } from '@adobe/helix-commerce-
 import { extractLastModified, recordLastModified } from '../utils/last-modified.js';
 
 /**
+ * Storage prefix of an index root: `/products` → `/products`, `/` → `` (no double slash).
+ * @param {string} rootPath
+ * @returns {string}
+ */
+const indexPrefix = (rootPath) => (rootPath === '/' ? '' : rootPath);
+
+/**
  * Loads the content from product-bus and stores it in `state.content.data`
  * @param {PipelineState} state
  * @param {PipelineRequest} req
@@ -35,12 +42,12 @@ export default async function fetchContent(state, req, res) {
     // e.g., /products/index -> rootPath = /products
     const rootPath = path.replace(/\/(index|sitemap)$/, '') || '/';
     valid = isValidDirectoryPath(rootPath, { allowRoot: true });
-    key = `${org}/${site}/indices${rootPath}/index.json`;
+    key = `${org}/${site}/indices${indexPrefix(rootPath)}/index.json`;
   } else if (path.endsWith('/merchant-center-feed')) {
     // Extract rootPath for merchant feed
     const rootPath = path.replace(/\/merchant-center-feed$/, '') || '/';
     valid = isValidDirectoryPath(rootPath, { allowRoot: true });
-    key = `${org}/${site}/indices${rootPath}/merchant-feed.json`;
+    key = `${org}/${site}/indices${indexPrefix(rootPath)}/merchant-feed.json`;
   } else {
     // Regular product path
     valid = isValidProductPath(path);

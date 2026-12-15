@@ -853,8 +853,7 @@ describe('Product Merchant Feed Pipe path validation', () => {
   }
 
   for (const [path, key] of [
-    // the indexer stores the root index under rootPath '/'
-    ['/merchant-center-feed.xml', 'org/site/indices//merchant-feed.json'],
+    ['/merchant-center-feed.xml', 'org/site/indices/merchant-feed.json'],
     ['/products/_p/merchant-center-feed.xml', 'org/site/indices/products/_p/merchant-feed.json'],
     ['/products/_p/_q/s_t/merchant-center-feed.xml', 'org/site/indices/products/_p/_q/s_t/merchant-feed.json'],
     ['/products/V1.2/merchant-center-feed.xml', 'org/site/indices/products/V1.2/merchant-feed.json'],
