@@ -100,7 +100,7 @@ describe('Product Sitemap Pipe Test', () => {
     assert.strictEqual(result.headers.get('x-error'), 'failed to load org/site/indices/products/index.json from product-bus: 404');
   });
 
-  it('returns 404 for invalid path info', async () => {
+  it('returns 400 when the path info was rejected (//, . or .. segments)', async () => {
     const state = DEFAULT_STATE({
       log: console,
       ref: 'main',
@@ -110,14 +110,14 @@ describe('Product Sitemap Pipe Test', () => {
         update: () => { },
       },
     });
-    state.info = false;
+    state.info = null;
 
     const result = await productSitemapPipe(
       state,
       new PipelineRequest(new URL('https://acme.com/products/sitemap.xml')),
     );
-    assert.strictEqual(result.status, 404);
-    assert.strictEqual(result.headers.get('x-error'), 'invalid path');
+    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.headers.get('x-error'), 'Illegal path');
   });
 
   it('sets state type to sitemap', async () => {

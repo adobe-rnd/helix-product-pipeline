@@ -85,14 +85,14 @@ export function validatePathInfo(info) {
 /**
  * Applies the Edge Delivery request path checks (characters, illegal sequences, length)
  * to the original request path.
- * @param {PathInfo} info path info of the request
+ * @param {PathInfo|null} info path info of the request; `null` if the path was rejected
+ *   for `//`, `.` or `..` segments
  * @returns {PipelineResponse|null} the error response, or {@code null} if the path passes
  */
 export function checkRequestPath(info) {
-  if (!info) {
-    return null;
-  }
-  const error = checkDeliveryPath(info.originalPath);
+  const error = info
+    ? checkDeliveryPath(info.originalPath)
+    : { status: 400, message: 'Illegal path' };
   if (!error) {
     return null;
   }

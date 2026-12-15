@@ -12,7 +12,7 @@
 
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
-import { checkRequestPath, validatePathInfo } from './utils/path.js';
+import { checkRequestPath } from './utils/path.js';
 import { joinParts, renderOnce, toStreamBody } from './utils/body.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
@@ -193,8 +193,6 @@ export function toFeedXML(state, req, merchantFeed) {
  * @returns {Promise<PipelineResponse>}
  */
 export async function productMerchantFeedPipe(state, req) {
-  const { log, info } = state;
-  const { extension } = info;
   state.type = 'merchant-feed';
 
   const pathError = checkRequestPath(state.info);
@@ -202,14 +200,8 @@ export async function productMerchantFeedPipe(state, req) {
     return pathError;
   }
 
-  if (!validatePathInfo(state.info)) {
-    return new PipelineResponse('', {
-      status: 404,
-      headers: {
-        'x-error': 'invalid path',
-      },
-    });
-  }
+  const { log, info } = state;
+  const { extension } = info;
 
   if (extension !== '.xml') {
     log.error('only xml resources supported.');

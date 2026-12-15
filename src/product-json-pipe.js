@@ -12,7 +12,7 @@
 
 import { PipelineResponse, PipelineStatusError } from '@adobe/helix-html-pipeline';
 import { cleanupHeaderValue } from '@adobe/helix-shared-utils';
-import { checkRequestPath, validatePathInfo } from './utils/path.js';
+import { checkRequestPath } from './utils/path.js';
 import initConfig from './steps/init-config.js';
 import fetchProductBusContent from './steps/fetch-productbus.js';
 import transformImages from './steps/transform-images.js';
@@ -22,8 +22,6 @@ import { fetchCatalogPriceRules } from './steps/fetch-price-rules.js';
 import { applyProductPriceRule } from './steps/apply-price-rules.js';
 
 export async function productJSONPipe(state, req) {
-  const { log, info } = state;
-  const { extension } = info;
   state.type = 'json';
 
   const pathError = checkRequestPath(state.info);
@@ -31,14 +29,8 @@ export async function productJSONPipe(state, req) {
     return pathError;
   }
 
-  if (!validatePathInfo(state.info)) {
-    return new PipelineResponse('', {
-      status: 404,
-      headers: {
-        'x-error': 'invalid path',
-      },
-    });
-  }
+  const { log, info } = state;
+  const { extension } = info;
 
   if (extension !== '.json') {
     log.error('only json resources supported.');
