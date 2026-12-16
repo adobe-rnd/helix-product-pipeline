@@ -1,3 +1,10 @@
+## [2.16.5](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.4...v2.16.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* **metadata:** format computed social images with EDS parameters ([7aa8497](https://github.com/adobe-rnd/helix-product-pipeline/commit/7aa849766fe33a2ae27eb87610ca13f36c847f8c))
+
 ## [2.16.4](https://github.com/adobe-rnd/helix-product-pipeline/compare/v2.16.3...v2.16.4) (2026-12-15)
 
 

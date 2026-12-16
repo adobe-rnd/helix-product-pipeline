@@ -1,6 +1,6 @@
 {
   "name": "@adobe/helix-product-pipeline",
-  "version": "2.16.4",
+  "version": "2.16.5",
   "description": "Helix Product Pipeline",
   "main": "src/index.js",
   "types": "src/index.d.ts",
