@@ -49,7 +49,11 @@ function assertSocialImageTags(html, expected) {
   ]) {
     const tags = document.querySelectorAll(selector);
     assert.strictEqual(tags.length, 1, `expected one ${label} tag`);
-    assert.strictEqual(tags[0].getAttribute('content'), expected, `${label} URL`);
+    const content = tags[0].getAttribute('content');
+    assert.strictEqual(content, `${expected}?width=1200&format=pjpg&optimize=medium`, `${label} URL`);
+    assert.deepStrictEqual(Object.fromEntries(new URL(content).searchParams), {
+      width: '1200', format: 'pjpg', optimize: 'medium',
+    });
   }
   return document;
 }
@@ -115,8 +119,8 @@ describe('Product HTML Pipe Test', () => {
       name: 'Social image test',
       url: 'https://www.blendify.com/us/en_us/products/meta-image',
       images: [{ url: './media_gallery.jpg' }],
-      metaImage: './media_social.jpg',
-      variants: [],
+      metaImage: './media_abc123def456abc123def456abc123def456abc1.avif',
+      variants: [{ name: 'Blue', images: [{ url: './media_abc123def456abc123def456abc123def456abc1.avif' }] }],
     };
     fetchMockGlobal.get('https://main--site--org.aem.live/us/en_us/products/meta-image', { status: 404 });
 
@@ -141,14 +145,19 @@ describe('Product HTML Pipe Test', () => {
 
     fetchMock.unmockGlobal();
     assert.strictEqual(resp.status, 200);
-    const document = assertSocialImageTags(
-      resp.body,
-      'https://www.blendify.com/us/en_us/products/media_social.jpg',
-    );
+    const socialImage = 'https://www.blendify.com/us/en_us/products/media_abc123def456abc123def456abc123def456abc1.avif';
+    const document = assertSocialImageTags(resp.body, socialImage);
+    assert.strictEqual(state.content.data.metaImage, product.metaImage);
+    assert.deepStrictEqual(state.content.data.images, product.images);
+    assert.deepStrictEqual(state.content.data.variants[0].images, product.variants[0].images);
+    const pictures = document.querySelectorAll('main picture img');
+    assert.strictEqual(pictures[0].getAttribute('src'), './media_gallery.jpg');
+    assert.strictEqual(pictures[1].getAttribute('src'), `${product.metaImage}?width=750&format=avif&optimize=medium`);
     const jsonld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
     assert.deepStrictEqual(jsonld.image, [
       'https://www.blendify.com/us/en_us/products/media_gallery.jpg',
     ]);
+    assert.deepStrictEqual(jsonld.offers[0].image, [socialImage]);
   });
 
   it('falls back from an empty metaImage to the first gallery image for social metadata', async () => {
@@ -186,7 +195,12 @@ describe('Product HTML Pipe Test', () => {
 
     fetchMock.unmockGlobal();
     assert.strictEqual(resp.status, 200);
-    assertSocialImageTags(resp.body, 'https://www.blendify.com/us/en_us/products/media_gallery.jpg');
+    const galleryImage = 'https://www.blendify.com/us/en_us/products/media_gallery.jpg';
+    const document = assertSocialImageTags(resp.body, galleryImage);
+    assert.deepStrictEqual(state.content.data.images, product.images);
+    assert.strictEqual(document.querySelector('main picture img').getAttribute('src'), './media_gallery.jpg');
+    const jsonld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+    assert.deepStrictEqual(jsonld.image, [galleryImage]);
   });
 
   it('transforms image URLs with filename in rendered HTML', async () => {

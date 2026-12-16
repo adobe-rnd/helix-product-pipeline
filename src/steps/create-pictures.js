@@ -128,3 +128,24 @@ export function constructImageUrl(state, urlOrPath) {
 
   return `https://${state.ref}--${state.site}--${state.org}.aem.network${pathPrefix}/${path}`;
 }
+
+/**
+ * Formats local images for Open Graph and Twitter without changing gallery URLs.
+ * @param {PipelineState} state
+ * @param {string} urlOrPath
+ * @returns {string} The social image URL
+ */
+export function constructSocialImageUrl(state, urlOrPath) {
+  if (!urlOrPath || urlOrPath.startsWith('//')
+    || (!urlOrPath.startsWith('./') && !urlOrPath.startsWith('/'))) {
+    return constructImageUrl(state, urlOrPath);
+  }
+
+  // Only the path should undergo the resolver's trailing slash removal.
+  const [path] = urlOrPath.split(/[?#]/, 1);
+  const url = new URL(urlOrPath.slice(path.length), 'https://localhost/');
+  url.searchParams.set('width', '1200');
+  url.searchParams.set('format', 'pjpg');
+  url.searchParams.set('optimize', 'medium');
+  return `${constructImageUrl(state, path)}${url.search}${url.hash}`;
+}

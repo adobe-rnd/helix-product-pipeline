@@ -15,7 +15,7 @@ import { select } from 'hast-util-select';
 import { h } from 'hastscript';
 import { unified } from 'unified';
 import rehypeParse from 'rehype-parse';
-import { constructImageUrl } from './create-pictures.js';
+import { constructSocialImageUrl } from './create-pictures.js';
 import { limitWords, stripHTML } from './utils.js';
 
 const HREFLANG_PREFIX = 'hreflang-';
@@ -69,7 +69,7 @@ export default async function render(state) {
     metadata,
   } = content.data;
 
-  const ogImage = constructImageUrl(state, metaImage || images[0]?.url);
+  const ogImage = constructSocialImageUrl(state, metaImage || images[0]?.url);
   const head = select('head', hast);
 
   // Precedence for title and description: explicitly authored metadata, then Product Bus
