@@ -19,7 +19,7 @@ const SOCIAL_TAGS = [
   ['name', 'twitter:image'],
 ];
 
-async function renderSocialTags(product) {
+async function renderSocialTags(product, headHtml) {
   const hast = h('html', [h('head'), h('body')]);
   await renderHead({
     content: {
@@ -32,6 +32,7 @@ async function renderSocialTags(product) {
         ...product,
       },
     },
+    config: { head: { html: headHtml } },
     info: { pathPrefix: '/us/en_us/products' },
     partition: 'live',
     prodHost: 'www.example.com',
@@ -40,11 +41,17 @@ async function renderSocialTags(product) {
 }
 
 describe('render-head social images', () => {
+  const query = '?width=1200&format=pjpg&optimize=medium';
   const cases = [
     {
       name: 'uses a relative metaImage when the gallery is empty',
       product: { metaImage: './media_social.png', images: [] },
-      expected: 'https://www.example.com/us/en_us/products/media_social.png',
+      expected: `https://www.example.com/us/en_us/products/media_social.png${query}`,
+    },
+    {
+      name: 'preserves a same-origin absolute metaImage',
+      product: { metaImage: 'https://www.example.com/images/social.jpg?format=webp' },
+      expected: 'https://www.example.com/images/social.jpg?format=webp',
     },
     {
       name: 'preserves an absolute metaImage URL including query parameters over the gallery',
@@ -57,17 +64,17 @@ describe('render-head social images', () => {
     {
       name: 'resolves a root-relative metaImage before the first gallery image',
       product: { metaImage: '/media/social.png', images: [{ url: './media_gallery.png' }] },
-      expected: 'https://www.example.com/us/en_us/products/media/social.png',
+      expected: `https://www.example.com/us/en_us/products/media/social.png${query}`,
     },
     {
       name: 'uses the first gallery image when metaImage is omitted',
       product: { images: [{ url: './first.png' }, { url: './second.png' }] },
-      expected: 'https://www.example.com/us/en_us/products/first.png',
+      expected: `https://www.example.com/us/en_us/products/first.png${query}`,
     },
     {
       name: 'uses the first gallery image when metaImage is empty',
       product: { metaImage: '', images: [{ url: './first.png' }, { url: './second.png' }] },
-      expected: 'https://www.example.com/us/en_us/products/first.png',
+      expected: `https://www.example.com/us/en_us/products/first.png${query}`,
     },
     {
       name: 'leaves both social image tags empty without either image source',
@@ -75,6 +82,22 @@ describe('render-head social images', () => {
       expected: '',
     },
   ];
+
+  it('replaces only named metadata and appends head.html without formatting it', async () => {
+    const children = await renderSocialTags({
+      metaImage: './social.png',
+      metadata: { 'twitter:image': './twitter.png', 'og:image': './named.png' },
+    }, '<meta property="og:image" content="./injected.png">');
+
+    const images = children.map((child) => child.properties)
+      .filter((props) => props?.property === 'og:image' || ['twitter:image', 'og:image'].includes(props?.name));
+    assert.deepStrictEqual(images, [
+      { property: 'og:image', content: `https://www.example.com/us/en_us/products/social.png${query}` },
+      { name: 'twitter:image', content: './twitter.png' },
+      { name: 'og:image', content: './named.png' },
+      { property: 'og:image', content: './injected.png' },
+    ]);
+  });
 
   for (const { name, product, expected } of cases) {
     it(name, async () => {

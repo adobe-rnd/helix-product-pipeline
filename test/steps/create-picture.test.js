@@ -11,7 +11,7 @@
  */
 
 import assert from 'assert';
-import { constructImageUrl, createOptimizedPicture } from '../../src/steps/create-pictures.js';
+import { constructImageUrl, constructSocialImageUrl, createOptimizedPicture } from '../../src/steps/create-pictures.js';
 
 describe('constructImageUrl', () => {
   const baseState = {
@@ -106,6 +106,49 @@ describe('constructImageUrl', () => {
     };
     const result = constructImageUrl(state, './images/products/featured/test.jpg');
     assert.strictEqual(result, 'https://main--helix-pages--adobe.aem.network/images/products/featured/test.jpg');
+  });
+});
+
+describe('constructSocialImageUrl', () => {
+  const state = {
+    partition: 'preview',
+    previewHost: 'preview.example.com',
+    info: { pathPrefix: '/products' },
+  };
+
+  it('resolves the original path without its trailing slash', () => {
+    const url = new URL(constructSocialImageUrl(state, './images/test.jpg/'));
+    assert.strictEqual(url.origin, 'https://preview.example.com');
+    assert.strictEqual(url.pathname, '/products/images/test.jpg');
+    assert.deepStrictEqual([...url.searchParams].sort(), [
+      ['format', 'pjpg'], ['optimize', 'medium'], ['width', '1200'],
+    ]);
+  });
+
+  it('replaces only social parameters and keeps the fragment separate from the path', () => {
+    const src = '/images/photo.avif?width=200&height=300&format=webp&width=400&optimize=low&v=2#view/';
+    const url = new URL(constructSocialImageUrl(state, src));
+    assert.strictEqual(url.pathname, '/products/images/photo.avif');
+    assert.strictEqual(url.hash, '#view/');
+    assert.deepStrictEqual([...url.searchParams].sort(), [
+      ['format', 'pjpg'], ['height', '300'], ['optimize', 'medium'], ['v', '2'], ['width', '1200'],
+    ]);
+  });
+
+  it('uses the fallback host and preserves a fragment without a query', () => {
+    const fallback = {
+      org: 'adobe', site: 'shop', ref: 'main', info: { pathPrefix: '/' },
+    };
+    const url = new URL(constructSocialImageUrl(fallback, './images/test.jpg/#view/'));
+    assert.strictEqual(url.origin, 'https://main--shop--adobe.aem.network');
+    assert.strictEqual(url.pathname, '/images/test.jpg');
+    assert.strictEqual(url.hash, '#view/');
+  });
+
+  it('delegates absolute, protocol-relative and bare URLs to the original resolver', () => {
+    for (const src of ['https://example.com/img.jpg?width=50', '//cdn.example.com/img.jpg', 'img.jpg']) {
+      assert.strictEqual(constructSocialImageUrl(state, src), constructImageUrl(state, src));
+    }
   });
 });
 
